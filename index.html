@@ -1,0 +1,770 @@
+import React, { useState } from 'react';
+import { 
+  Calendar, Users, BookOpen, ClipboardCheck, 
+  Clock, LayoutDashboard, UserCheck, AlertCircle, 
+  CheckCircle2, XCircle, FileText, Trash2, 
+  Plus, Download, Printer, X, ChevronRight, Check,
+  MoreVertical, ListFilter, MapPin, TrendingUp,
+  UserMinus, UserPlus, Info
+} from 'lucide-react';
+
+// --- INITIAL DATA ---
+const INITIAL_DATA_PEGAWAI = [
+  { id_pegawai: 'P01', nama: 'Budi Santoso, S.Pd' },
+  { id_pegawai: 'P02', nama: 'Siti Aminah, M.Pd' },
+  { id_pegawai: 'P03', nama: 'Drs. H. Ahmad' },
+  { id_pegawai: 'P04', nama: 'Rina Marlina, S.E' },
+  { id_pegawai: 'P05', nama: 'Joko Widodo, S.Kom' }
+];
+
+const INITIAL_DATA_KELAS = [
+  { id_kelas: 'K10A', nama_kelas: 'X IPA 1' },
+  { id_kelas: 'K10B', nama_kelas: 'X IPA 2' },
+  { id_kelas: 'K11A', nama_kelas: 'XI IPA 1' },
+  { id_kelas: 'K11B', nama_kelas: 'XI IPA 2' },
+  { id_kelas: 'K12A', nama_kelas: 'XII IPA 1' },
+];
+
+const JAM_PELAJARAN_OPTS = ['1-2', '3-4', '5-6', '7-8', '9-10'];
+const HARI_MAP = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+const getHariName = (dateStr) => HARI_MAP[new Date(dateStr).getDay()];
+
+// --- COMPONENT: STAT CARD ---
+const StatCard = ({ title, value, icon: Icon, colorClass, trend }) => (
+  <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col gap-4 transition-all hover:shadow-md">
+    <div className="flex justify-between items-start">
+      <div className={`p-3 rounded-2xl ${colorClass} bg-opacity-10`}>
+        <Icon className={`w-5 h-5 ${colorClass.replace('bg-', 'text-')}`} />
+      </div>
+      {trend && (
+        <span className="text-[10px] font-black px-2 py-1 rounded-full bg-slate-100 text-slate-500 uppercase">
+          {trend}
+        </span>
+      )}
+    </div>
+    <div>
+      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">{title}</p>
+      <h3 className="text-3xl font-black text-slate-800 mt-1">{value}</h3>
+    </div>
+  </div>
+);
+
+// --- COMPONENT: DASHBOARD ---
+function Dashboard({ selectedDate, kehadiranMengajar, presensiSiswa, dataPegawai }) {
+  const recordsHariIni = kehadiranMengajar.filter(k => k.tanggal === selectedDate);
+  const totalGuruHadir = recordsHariIni.filter(k => k.status === 'Hadir').length;
+  const totalGuruAbsen = recordsHariIni.filter(k => k.status === 'Izin' || k.status === 'Alpha').length;
+  
+  // Hitung statistik siswa
+  let sHadir = 0, sSakit = 0, sIzin = 0, sAlpha = 0;
+  const rekapSiswa = presensiSiswa.filter(p => p.tanggal === selectedDate);
+  rekapSiswa.forEach(p => {
+    sHadir += Number(p.hadir || 0);
+    sSakit += Number(p.sakit || 0);
+    sIzin += Number(p.izin || 0);
+    sAlpha += Number(p.tidakHadir || 0);
+  });
+
+  const totalSiswaTerdata = sHadir + sSakit + sIzin + sAlpha;
+  const persentaseGuru = recordsHariIni.length > 0 ? Math.round((totalGuruHadir / recordsHariIni.length) * 100) : 0;
+
+  return (
+    <div className="animate-in fade-in slide-in-from-top-4 duration-700 space-y-8">
+      {/* Welcome Banner */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-indigo-600 rounded-[2.5rem] p-10 text-white relative overflow-hidden shadow-2xl shadow-indigo-200">
+          <div className="relative z-10 h-full flex flex-col justify-between">
+            <div>
+              <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-4 py-2 rounded-full text-xs font-bold mb-6">
+                <Calendar className="w-3.5 h-3.5" />
+                {getHariName(selectedDate)}, {new Date(selectedDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+              </div>
+              <h2 className="text-4xl font-black mb-4 leading-tight">Halo, Petugas Piket! 👋</h2>
+              <p className="text-indigo-100 text-lg max-w-md opacity-90 font-medium">
+                Pantau aktivitas sekolah hari ini dengan mudah. Pastikan semua data terinput dengan benar.
+              </p>
+            </div>
+            
+            <div className="mt-10 flex gap-8">
+              <div className="flex flex-col">
+                <span className="text-3xl font-black">{totalGuruHadir + totalGuruAbsen}</span>
+                <span className="text-xs font-bold opacity-70 uppercase tracking-widest">Guru Terjadwal</span>
+              </div>
+              <div className="w-px h-10 bg-white/20"></div>
+              <div className="flex flex-col">
+                <span className="text-3xl font-black">{rekapSiswa.length}</span>
+                <span className="text-xs font-bold opacity-70 uppercase tracking-widest">Kelas Terabsen</span>
+              </div>
+            </div>
+          </div>
+          {/* Abstract Decorations */}
+          <div className="absolute right-[-5%] top-[-10%] w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
+          <div className="absolute left-[40%] bottom-[-20%] w-40 h-40 bg-indigo-400/20 rounded-full blur-2xl"></div>
+        </div>
+
+        {/* Visual kehadiran Guru Card */}
+        <div className="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-sm flex flex-col justify-center items-center text-center">
+          <div className="relative w-32 h-32 mb-6">
+             <svg className="w-full h-full" viewBox="0 0 36 36">
+                <path className="text-slate-100" strokeDasharray="100, 100" strokeWidth="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                <path className="text-indigo-600 transition-all duration-1000 ease-out" strokeDasharray={`${persentaseGuru}, 100`} strokeWidth="3" strokeLinecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+             </svg>
+             <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-2xl font-black text-slate-800">{persentaseGuru}%</span>
+             </div>
+          </div>
+          <h4 className="font-black text-slate-800">Kehadiran Guru</h4>
+          <p className="text-xs text-slate-400 font-bold uppercase mt-2">{totalGuruHadir} Dari {totalGuruHadir + totalGuruAbsen} Guru Hadir</p>
+        </div>
+      </div>
+      
+      {/* Quick Stats Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatCard title="Guru Izin/Alpha" value={totalGuruAbsen} icon={UserMinus} colorClass="bg-rose-500" trend="Perlu Atensi" />
+        <StatCard title="Total Siswa Hadir" value={sHadir} icon={Users} colorClass="bg-emerald-500" trend="Hari Ini" />
+        <StatCard title="Siswa Sakit" value={sSakit} icon={AlertCircle} colorClass="bg-amber-500" />
+        <StatCard title="Siswa Alpha" value={sAlpha} icon={XCircle} colorClass="bg-slate-800" />
+      </div>
+
+      {/* Info Sections */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-sm">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="font-black text-slate-800 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-indigo-600" /> Ringkasan Absensi Siswa
+            </h3>
+            <span className="text-[10px] font-black text-slate-400 uppercase italic">Live Data</span>
+          </div>
+          <div className="space-y-4">
+            {[
+              { label: 'Hadir', val: sHadir, color: 'bg-emerald-500', total: totalSiswaTerdata },
+              { label: 'Sakit', val: sSakit, color: 'bg-amber-500', total: totalSiswaTerdata },
+              { label: 'Izin', val: sIzin, color: 'bg-blue-500', total: totalSiswaTerdata },
+              { label: 'Alpha', val: sAlpha, color: 'bg-rose-500', total: totalSiswaTerdata }
+            ].map((item) => (
+              <div key={item.label} className="group">
+                <div className="flex justify-between text-xs font-black uppercase text-slate-500 mb-2">
+                  <span>{item.label}</span>
+                  <span>{item.val} Siswa</span>
+                </div>
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div 
+                    className={`h-full ${item.color} rounded-full transition-all duration-1000`} 
+                    style={{ width: `${item.total > 0 ? (item.val / item.total) * 100 : 0}%` }}
+                  ></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-indigo-50/50 rounded-[2rem] p-8 border border-indigo-100 flex flex-col justify-between">
+           <div>
+              <div className="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white mb-6">
+                <Info className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-black text-slate-800 mb-2">Catatan Piket</h3>
+              <p className="text-sm text-slate-600 leading-relaxed font-medium">
+                Jangan lupa untuk selalu mencetak surat izin keluar siswa jika diperlukan. Pastikan data guru yang tidak hadir memiliki keterangan yang jelas untuk rekap bulanan.
+              </p>
+           </div>
+           <div className="mt-8 pt-6 border-t border-indigo-100 flex items-center gap-4">
+              <div className="flex -space-x-3">
+                {dataPegawai.slice(0,3).map((p, i) => (
+                  <div key={i} className="w-8 h-8 rounded-full bg-white border-2 border-indigo-50 flex items-center justify-center text-[10px] font-black text-indigo-600">
+                    {p.nama.charAt(0)}
+                  </div>
+                ))}
+              </div>
+              <span className="text-[10px] font-black text-indigo-400 uppercase tracking-tighter">Terhubung dengan database pegawai</span>
+           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- COMPONENT: KEHADIRAN GURU (GROUPED VIEW) ---
+function GuruMengajar({ selectedDate, jadwalMengajar, setJadwalMengajar, dataPegawai, dataKelas, kehadiranMengajar, setKehadiranMengajar }) {
+  const [isAdding, setIsAdding] = useState(false);
+  const [batchData, setBatchData] = useState({});
+
+  const hariIni = getHariName(selectedDate);
+  
+  const groupedJadwal = jadwalMengajar
+    .filter(j => j.hari === hariIni)
+    .reduce((acc, curr) => {
+      if (!acc[curr.id_pegawai]) {
+        acc[curr.id_pegawai] = {
+          id_pegawai: curr.id_pegawai,
+          sessions: []
+        };
+      }
+      acc[curr.id_pegawai].sessions.push(curr);
+      return acc;
+    }, {});
+
+  const sortedPegawaiIds = Object.keys(groupedJadwal);
+
+  const initBatchData = () => {
+    const initial = {};
+    dataPegawai.forEach(p => {
+      initial[p.id_pegawai] = { 
+        selected: false, 
+        sessions: [{ kelasId: '', jam: JAM_PELAJARAN_OPTS[0] }] 
+      };
+    });
+    setBatchData(initial);
+  };
+
+  const openModal = () => {
+    initBatchData();
+    setIsAdding(true);
+  };
+
+  const toggleGuruSelection = (id, isChecked) => {
+    setBatchData(prev => ({
+      ...prev,
+      [id]: { ...prev[id], selected: isChecked }
+    }));
+  };
+
+  const addSessionRow = (pegawaiId) => {
+    setBatchData(prev => ({
+      ...prev,
+      [pegawaiId]: {
+        ...prev[pegawaiId],
+        sessions: [...prev[pegawaiId].sessions, { kelasId: '', jam: JAM_PELAJARAN_OPTS[0] }]
+      }
+    }));
+  };
+
+  const removeSessionRow = (pegawaiId, index) => {
+    setBatchData(prev => {
+      const newSessions = [...prev[pegawaiId].sessions];
+      if (newSessions.length > 1) {
+        newSessions.splice(index, 1);
+      }
+      return {
+        ...prev,
+        [pegawaiId]: { ...prev[pegawaiId], sessions: newSessions }
+      };
+    });
+  };
+
+  const updateSessionDetail = (pegawaiId, index, field, value) => {
+    setBatchData(prev => {
+      const newSessions = [...prev[pegawaiId].sessions];
+      newSessions[index] = { ...newSessions[index], [field]: value };
+      return {
+        ...prev,
+        [pegawaiId]: { ...prev[pegawaiId], sessions: newSessions }
+      };
+    });
+  };
+
+  const handleBulkAdd = () => {
+    const entriesToAdd = [];
+    Object.entries(batchData).forEach(([pegawaiId, data]) => {
+      if (data.selected) {
+        data.sessions.forEach((session, idx) => {
+          if (session.kelasId) {
+            entriesToAdd.push({
+              id_jadwal: `MAN-${Date.now()}-${pegawaiId}-${idx}`,
+              hari: hariIni,
+              jam_pelajaran: session.jam,
+              id_pegawai: pegawaiId,
+              id_kelas: session.kelasId
+            });
+          }
+        });
+      }
+    });
+
+    if (entriesToAdd.length > 0) {
+      setJadwalMengajar(prev => [...prev, ...entriesToAdd]);
+      setIsAdding(false);
+    }
+  };
+
+  const handleSimpanKehadiran = (id_pegawai, status, keterangan = '') => {
+    setKehadiranMengajar(prev => {
+      const filtered = prev.filter(k => !(k.tanggal === selectedDate && k.id_pegawai === id_pegawai));
+      return [...filtered, { id_kehadiran: Date.now().toString(), tanggal: selectedDate, id_pegawai, status, keterangan }];
+    });
+  };
+
+  const removeAllSessionsForGuru = (id_pegawai) => {
+    setJadwalMengajar(prev => prev.filter(j => !(j.hari === hariIni && j.id_pegawai === id_pegawai)));
+  };
+
+  const selectedCount = Object.values(batchData).filter(d => d.selected).length;
+
+  return (
+    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+      <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex justify-between items-center">
+        <div>
+          <h3 className="text-xl font-black text-slate-800">Agenda Piket Guru</h3>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-tight mt-1">Daftar Terkelompok • Hari {hariIni}</p>
+        </div>
+        <button 
+          onClick={openModal}
+          className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-black text-sm flex items-center hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
+        >
+          <Plus className="w-4 h-4 mr-2" /> Tambah Guru & Sesi
+        </button>
+      </div>
+
+      {isAdding && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-md p-4">
+          <div className="bg-white w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 flex flex-col max-h-[90vh]">
+            <div className="px-8 py-6 border-b border-slate-100 flex justify-between items-center bg-white sticky top-0 z-10">
+              <div>
+                <h4 className="text-xl font-black text-slate-800">Input Guru & Sesi</h4>
+                <p className="text-xs text-slate-400 font-bold uppercase mt-1">Tambahkan guru beserta semua kelas yang diajarnya hari ini</p>
+              </div>
+              <button onClick={() => setIsAdding(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors"><X className="w-5 h-5 text-slate-400"/></button>
+            </div>
+
+            <div className="p-6 overflow-y-auto flex-1 bg-slate-50/50 space-y-4">
+              {dataPegawai.map(p => {
+                const current = batchData[p.id_pegawai] || { selected: false, sessions: [] };
+                return (
+                  <div 
+                    key={p.id_pegawai} 
+                    className={`p-5 rounded-2xl border-2 transition-all flex flex-col gap-4 ${current.selected ? 'bg-white border-indigo-500 shadow-md ring-4 ring-indigo-500/5' : 'bg-white border-transparent hover:border-slate-200'}`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center gap-3 cursor-pointer group">
+                        <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${current.selected ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-200 group-hover:border-indigo-300'}`}>
+                          {current.selected && <Check className="w-4 h-4 stroke-[3px]" />}
+                        </div>
+                        <input 
+                          type="checkbox" 
+                          hidden
+                          checked={current.selected}
+                          onChange={(e) => toggleGuruSelection(p.id_pegawai, e.target.checked)}
+                        />
+                        <span className={`font-black text-base ${current.selected ? 'text-indigo-600' : 'text-slate-700'}`}>{p.nama}</span>
+                      </label>
+                      
+                      {current.selected && (
+                        <button 
+                          onClick={() => addSessionRow(p.id_pegawai)}
+                          className="flex items-center gap-1.5 text-xs font-black text-indigo-600 px-3 py-1.5 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Tambah Baris Kelas
+                        </button>
+                      )}
+                    </div>
+
+                    {current.selected && (
+                      <div className="space-y-2 animate-in slide-in-from-top-2 duration-300">
+                        {current.sessions.map((session, sIdx) => (
+                          <div key={sIdx} className="grid grid-cols-12 gap-2 items-center">
+                            <div className="col-span-6">
+                              <select 
+                                className="w-full p-2.5 bg-slate-100 border-none rounded-xl text-xs font-bold focus:ring-2 focus:ring-indigo-500"
+                                value={session.kelasId}
+                                onChange={(e) => updateSessionDetail(p.id_pegawai, sIdx, 'kelasId', e.target.value)}
+                              >
+                                <option value="">Pilih Kelas</option>
+                                {dataKelas.map(k => <option key={k.id_kelas} value={k.id_kelas}>{k.nama_kelas}</option>)}
+                              </select>
+                            </div>
+                            <div className="col-span-4">
+                              <select 
+                                className="w-full p-2.5 bg-slate-100 border-none rounded-xl text-xs font-bold focus:ring-2 focus:ring-indigo-500"
+                                value={session.jam}
+                                onChange={(e) => updateSessionDetail(p.id_pegawai, sIdx, 'jam', e.target.value)}
+                              >
+                                {JAM_PELAJARAN_OPTS.map(jam => <option key={jam} value={jam}>Jam Ke-{jam}</option>)}
+                              </select>
+                            </div>
+                            <div className="col-span-2 text-center">
+                              <button 
+                                onClick={() => removeSessionRow(p.id_pegawai, sIdx)}
+                                disabled={current.sessions.length <= 1}
+                                className="p-2 text-slate-300 hover:text-rose-500 disabled:opacity-30 transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="px-8 py-6 bg-white border-t border-slate-100 flex justify-end gap-3">
+              <button onClick={() => setIsAdding(false)} className="px-6 py-2 text-sm font-bold text-slate-400 hover:text-slate-600">Batal</button>
+              <button 
+                onClick={handleBulkAdd}
+                disabled={selectedCount === 0}
+                className="px-8 py-3 bg-indigo-600 text-white rounded-xl font-black text-sm disabled:opacity-50 shadow-lg shadow-indigo-100"
+              >
+                Simpan Jadwal
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="bg-slate-50/50 text-slate-400 font-bold text-[10px] uppercase tracking-widest border-b border-slate-100">
+                <th className="px-6 py-5">Nama Guru</th>
+                <th className="px-6 py-5">Sesi & Kelas</th>
+                <th className="px-6 py-5">Status Kehadiran</th>
+                <th className="px-6 py-5">Catatan/Kendala</th>
+                <th className="px-6 py-5 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {sortedPegawaiIds.length === 0 ? (
+                <tr><td colSpan="5" className="px-6 py-12 text-center text-slate-400 font-medium italic">Belum ada agenda piket. Tambahkan guru untuk memulai.</td></tr>
+              ) : sortedPegawaiIds.map((pegawaiId) => {
+                const group = groupedJadwal[pegawaiId];
+                const record = kehadiranMengajar.find(k => k.tanggal === selectedDate && k.id_pegawai === pegawaiId);
+                const namaGuru = dataPegawai.find(p => p.id_pegawai === pegawaiId)?.nama;
+
+                return (
+                  <tr key={pegawaiId} className="hover:bg-slate-50/40 transition-colors">
+                    <td className="px-6 py-5 align-top">
+                      <div className="flex flex-col">
+                        <span className="font-black text-slate-700 text-sm">{namaGuru}</span>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase mt-1">ID: {pegawaiId}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-5 align-top">
+                      <div className="flex flex-wrap gap-2 max-w-md">
+                        {group.sessions
+                          .sort((a,b) => a.jam_pelajaran.localeCompare(b.jam_pelajaran))
+                          .map((s, idx) => (
+                          <div key={idx} className="flex items-center bg-indigo-50 text-indigo-700 rounded-lg px-2 py-1 gap-2 border border-indigo-100">
+                            <span className="text-[10px] font-black whitespace-nowrap">Jam {s.jam_pelajaran}</span>
+                            <div className="w-px h-3 bg-indigo-200"></div>
+                            <span className="text-[10px] font-bold whitespace-nowrap">{dataKelas.find(k => k.id_kelas === s.id_kelas)?.nama_kelas}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-6 py-5 align-top">
+                      <div className="flex gap-1">
+                        {['Hadir', 'Izin', 'Alpha'].map(st => (
+                          <button
+                            key={st}
+                            onClick={() => handleSimpanKehadiran(pegawaiId, st, record?.keterangan)}
+                            className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase border transition-all ${
+                              record?.status === st 
+                              ? (st === 'Hadir' ? 'bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-100' : st === 'Izin' ? 'bg-blue-500 border-blue-500 text-white shadow-md shadow-blue-100' : 'bg-rose-500 border-rose-500 text-white shadow-md shadow-rose-100')
+                              : 'bg-white border-slate-200 text-slate-300 hover:border-slate-300 hover:text-slate-500'
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-6 py-5 align-top">
+                      <textarea 
+                        className="w-full text-xs p-3 bg-slate-50 border border-slate-100 rounded-xl outline-none focus:bg-white transition-all focus:ring-2 focus:ring-indigo-100 resize-none"
+                        placeholder="Contoh: Terlambat, Izin sakit, dsb..."
+                        rows="2"
+                        value={record?.keterangan || ''}
+                        onChange={(e) => handleSimpanKehadiran(pegawaiId, record?.status || 'Hadir', e.target.value)}
+                      />
+                    </td>
+                    <td className="px-6 py-5 align-top text-center">
+                      <button 
+                        onClick={() => removeAllSessionsForGuru(pegawaiId)} 
+                        className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
+                        title="Hapus Guru dari Daftar Hari Ini"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- COMPONENT: REKAP KELAS ---
+function PresensiSiswa({ selectedDate, dataKelas, presensiSiswa, setPresensiSiswa }) {
+  const [formData, setFormData] = useState({ kelasId: '', hadir: '', sakit: '', izin: '', tidakHadir: '', catatan: '' });
+  const recordsToday = presensiSiswa.filter(p => p.tanggal === selectedDate);
+
+  const handleExport = () => {
+    const headers = ["Tanggal", "Kelas", "Hadir", "Sakit", "Izin", "Alpha"];
+    const rows = recordsToday.map(r => [selectedDate, dataKelas.find(k => k.id_kelas === r.kelasId)?.nama_kelas, r.hadir, r.sakit, r.izin, r.tidakHadir]);
+    const csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n" + rows.map(e => e.join(",")).join("\n");
+    const link = document.createElement("a");
+    link.setAttribute("href", encodeURI(csvContent));
+    link.setAttribute("download", `Absensi_${selectedDate}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!formData.kelasId) return;
+    setPresensiSiswa(prev => [...prev.filter(p => !(p.tanggal === selectedDate && p.kelasId === formData.kelasId)), { id_presensi: Date.now().toString(), tanggal: selectedDate, ...formData }]);
+    setFormData({ kelasId: '', hadir: '', sakit: '', izin: '', tidakHadir: '', catatan: '' });
+  };
+
+  return (
+    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+      <div className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm">
+        <div className="flex justify-between items-center mb-8">
+          <h3 className="text-xl font-black text-slate-800">Input Rekap Kelas</h3>
+          <button onClick={handleExport} className="px-5 py-2 bg-emerald-50 text-emerald-600 rounded-xl text-xs font-black flex items-center hover:bg-emerald-100 transition-all border border-emerald-100">
+            <Download className="w-4 h-4 mr-2" /> Export Excel
+          </button>
+        </div>
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-6 gap-6 items-end">
+          <div className="md:col-span-2">
+            <label className="block text-[10px] font-black text-slate-400 uppercase mb-2">Pilih Kelas</label>
+            <select required value={formData.kelasId} onChange={(e) => setFormData({...formData, kelasId: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-indigo-500">
+              <option value="">Pilih</option>
+              {dataKelas.map(k => <option key={k.id_kelas} value={k.id_kelas}>{k.nama_kelas}</option>)}
+            </select>
+          </div>
+          {['hadir', 'sakit', 'izin', 'tidakHadir'].map(f => (
+            <div key={f}>
+              <label className="block text-[10px] font-black text-slate-400 uppercase mb-2">{f === 'tidakHadir' ? 'Alpha' : f}</label>
+              <input type="number" min="0" value={formData[f]} onChange={(e) => setFormData({...formData, [f]: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-black text-center focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          ))}
+          <div className="md:col-span-6 flex justify-end">
+             <button type="submit" className="px-10 py-3 bg-indigo-600 text-white rounded-xl font-black text-sm shadow-lg shadow-indigo-100 active:scale-95 transition-transform">Simpan Absensi</button>
+          </div>
+        </form>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="bg-slate-50/50 text-slate-400 font-bold text-[10px] uppercase border-b border-slate-100">
+              <th className="px-6 py-4">Kelas</th>
+              <th className="px-6 py-4 text-center">Hadir</th>
+              <th className="px-6 py-4 text-center">Sakit</th>
+              <th className="px-6 py-4 text-center">Izin</th>
+              <th className="px-6 py-4 text-center">Alpha</th>
+              <th className="px-6 py-4 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-50">
+            {recordsToday.map(r => (
+              <tr key={r.id_presensi}>
+                <td className="px-6 py-4 font-black text-slate-700">{dataKelas.find(k => k.id_kelas === r.kelasId)?.nama_kelas}</td>
+                <td className="px-6 py-4 text-center text-emerald-600 font-black">{r.hadir}</td>
+                <td className="px-6 py-4 text-center text-amber-500 font-black">{r.sakit}</td>
+                <td className="px-6 py-4 text-center text-blue-500 font-black">{r.izin}</td>
+                <td className="px-6 py-4 text-center text-rose-500 font-black">{r.tidakHadir}</td>
+                <td className="px-6 py-4 text-right">
+                  <button onClick={() => setPresensiSiswa(prev => prev.filter(x => x.id_presensi !== r.id_presensi))} className="p-2 text-slate-300 hover:text-rose-500"><Trash2 className="w-4 h-4"/></button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// --- COMPONENT: LOG IZIN SISWA ---
+function CatatanSiswa({ selectedDate, dataKelas, catatanSiswa, setCatatanSiswa }) {
+  const [form, setForm] = useState({ nama: '', kelasId: '', keperluan: '', waktu: '07:30', status: 'Keluar Sementara' });
+  const [printData, setPrintData] = useState(null);
+  const recordsToday = catatanSiswa.filter(c => c.tanggal === selectedDate);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setCatatanSiswa(prev => [...prev, { id_catatan: Date.now().toString(), tanggal: selectedDate, ...form }]);
+    setForm({ ...form, nama: '', keperluan: '' });
+  };
+
+  return (
+    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+      {printData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 print:p-0 print:bg-white">
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden print:shadow-none print:max-w-full">
+            <div className="px-6 py-4 border-b flex justify-between items-center print:hidden">
+              <span className="font-black text-slate-800">Pratinjau Surat Izin</span>
+              <button onClick={() => setPrintData(null)}><X className="w-5 h-5 text-slate-400"/></button>
+            </div>
+            <div className="p-12 text-slate-800 bg-white" id="print-area">
+              <div className="text-center border-b-2 border-slate-800 pb-6 mb-8">
+                <h2 className="text-2xl font-black uppercase tracking-tight">Surat Izin Keluar</h2>
+                <p className="text-sm font-bold opacity-70">SMA NEGERI CONTOH</p>
+              </div>
+              <div className="space-y-4 mb-12">
+                <div className="grid grid-cols-3 gap-2"><span className="font-bold">Nama</span><span className="col-span-2">: {printData.nama}</span></div>
+                <div className="grid grid-cols-3 gap-2"><span className="font-bold">Kelas</span><span className="col-span-2">: {dataKelas.find(k => k.id_kelas === printData.kelasId)?.nama_kelas}</span></div>
+                <div className="grid grid-cols-3 gap-2"><span className="font-bold">Keperluan</span><span className="col-span-2">: {printData.keperluan}</span></div>
+                <div className="grid grid-cols-3 gap-2"><span className="font-bold">Waktu</span><span className="col-span-2">: {printData.waktu} WIB</span></div>
+              </div>
+              <div className="grid grid-cols-2 gap-16 text-center text-xs mt-20">
+                <div className="space-y-12">
+                  <p>Wali Kelas,</p>
+                  <div className="border-t border-slate-400 pt-2">( ........................ )</div>
+                </div>
+                <div className="space-y-12">
+                  <p>Guru Piket,</p>
+                  <div className="border-t border-slate-400 pt-2">( ........................ )</div>
+                </div>
+              </div>
+            </div>
+            <div className="p-6 bg-slate-50 flex justify-end gap-3 print:hidden">
+              <button onClick={() => setPrintData(null)} className="px-6 py-2 text-sm font-bold text-slate-400">Tutup</button>
+              <button onClick={() => window.print()} className="px-8 py-3 bg-indigo-600 text-white rounded-xl font-black text-sm flex items-center shadow-lg shadow-indigo-100">
+                <Printer className="w-4 h-4 mr-2"/> Cetak Surat
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm">
+        <h3 className="text-xl font-black text-slate-800 mb-6">Log Izin Keluar</h3>
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <input required placeholder="Nama Siswa" value={form.nama} onChange={(e)=>setForm({...form, nama: e.target.value})} className="p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
+          <select required value={form.kelasId} onChange={(e)=>setForm({...form, kelasId: e.target.value})} className="p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold">
+            <option value="">Pilih Kelas</option>
+            {dataKelas.map(k => <option key={k.id_kelas} value={k.id_kelas}>{k.nama_kelas}</option>)}
+          </select>
+          <input required type="time" value={form.waktu} onChange={(e)=>setForm({...form, waktu: e.target.value})} className="p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
+          <button type="submit" className="bg-indigo-600 text-white rounded-xl font-black text-sm p-3 hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100">Simpan Log</button>
+          <div className="md:col-span-4">
+            <input required placeholder="Apa keperluannya?" value={form.keperluan} onChange={(e)=>setForm({...form, keperluan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium" />
+          </div>
+        </form>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="bg-slate-50/50 text-slate-400 font-bold text-[10px] uppercase border-b border-slate-100">
+              <th className="px-6 py-4">Pukul</th>
+              <th className="px-6 py-4">Siswa</th>
+              <th className="px-6 py-4">Keperluan</th>
+              <th className="px-6 py-4 text-right">Opsi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-50">
+            {recordsToday.map(c => (
+              <tr key={c.id_catatan}>
+                <td className="px-6 py-4 text-indigo-600 font-black">{c.waktu}</td>
+                <td className="px-6 py-4 font-bold text-slate-700">{c.nama} ({dataKelas.find(k => k.id_kelas === c.kelasId)?.nama_kelas})</td>
+                <td className="px-6 py-4 text-slate-500 italic">{c.keperluan}</td>
+                <td className="px-6 py-4 text-right flex justify-end gap-2">
+                  <button onClick={() => setPrintData(c)} className="p-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100 transition-colors"><Printer className="w-4 h-4"/></button>
+                  <button onClick={() => setCatatanSiswa(prev => prev.filter(x => x.id_catatan !== c.id_catatan))} className="p-2 bg-rose-50 text-rose-500 rounded-lg hover:bg-rose-100 transition-colors"><Trash2 className="w-4 h-4"/></button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// --- MAIN APP ---
+export default function App() {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  
+  const [dataPegawai] = useState(INITIAL_DATA_PEGAWAI);
+  const [dataKelas] = useState(INITIAL_DATA_KELAS);
+  const [jadwalMengajar, setJadwalMengajar] = useState([]);
+  const [kehadiranMengajar, setKehadiranMengajar] = useState([]);
+  const [presensiSiswa, setPresensiSiswa] = useState([]);
+  const [catatanSiswa, setCatatanSiswa] = useState([]);
+
+  const NavItem = ({ id, label, icon: Icon }) => {
+    const isActive = activeTab === id;
+    return (
+      <button
+        onClick={() => setActiveTab(id)}
+        className={`flex items-center w-full px-5 py-4 rounded-2xl font-black transition-all ${
+          isActive 
+          ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-100 translate-x-2' 
+          : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'
+        }`}
+      >
+        <Icon className="w-5 h-5 mr-4" /> <span className="text-sm">{label}</span>
+        {isActive && <ChevronRight className="w-4 h-4 ml-auto" />}
+      </button>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50/50 flex flex-col md:flex-row font-sans text-slate-800">
+      {/* SIDEBAR */}
+      <aside className="w-full md:w-80 bg-white border-r border-slate-100 p-8 flex flex-col sticky top-0 md:h-screen z-20">
+        <div className="flex items-center gap-3 mb-10 px-2">
+          <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-100 rotate-3">
+             <ClipboardCheck className="w-6 h-6" />
+          </div>
+          <h1 className="text-2xl font-black tracking-tight">HASPA PIKET</h1>
+        </div>
+
+        <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100 mb-10">
+          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Tanggal Piket</label>
+          <input 
+            type="date" 
+            value={selectedDate} 
+            onChange={(e)=>setSelectedDate(e.target.value)} 
+            className="w-full bg-transparent border-none p-0 font-black text-indigo-600 focus:ring-0 cursor-pointer" 
+          />
+        </div>
+
+        <nav className="flex-1 space-y-2">
+          <NavItem id="dashboard" label="Dashboard" icon={LayoutDashboard} />
+          <div className="py-4 px-5 text-[10px] font-black text-slate-300 uppercase tracking-widest">Aktivitas</div>
+          <NavItem id="guru_mengajar" label="Kehadiran Guru" icon={BookOpen} />
+          <NavItem id="presensi_siswa" label="Rekap Kelas" icon={Users} />
+          <NavItem id="catatan_siswa" label="Izin Siswa" icon={FileText} />
+        </nav>
+
+        <div className="mt-auto pt-10 text-center">
+           <p className="text-[10px] font-bold text-slate-300 uppercase italic">Premium Edition v2.0</p>
+        </div>
+      </aside>
+
+      {/* MAIN CONTENT */}
+      <main className="flex-1 p-6 md:p-14 max-w-6xl mx-auto w-full">
+        {activeTab === 'dashboard' && <Dashboard selectedDate={selectedDate} kehadiranMengajar={kehadiranMengajar} presensiSiswa={presensiSiswa} dataPegawai={dataPegawai} />}
+        {activeTab === 'guru_mengajar' && <GuruMengajar selectedDate={selectedDate} jadwalMengajar={jadwalMengajar} setJadwalMengajar={setJadwalMengajar} dataPegawai={dataPegawai} dataKelas={dataKelas} kehadiranMengajar={kehadiranMengajar} setKehadiranMengajar={setKehadiranMengajar} />}
+        {activeTab === 'presensi_siswa' && <PresensiSiswa selectedDate={selectedDate} dataKelas={dataKelas} presensiSiswa={presensiSiswa} setPresensiSiswa={setPresensiSiswa} />}
+        {activeTab === 'catatan_siswa' && <CatatanSiswa selectedDate={selectedDate} dataKelas={dataKelas} catatanSiswa={catatanSiswa} setCatatanSiswa={setCatatanSiswa} />}
+      </main>
+
+      <style>{`
+        @media print {
+          body * { visibility: hidden; }
+          #print-area, #print-area * { visibility: visible; }
+          #print-area { position: absolute; left: 0; top: 0; width: 100%; }
+        }
+        select { -webkit-appearance: none; -moz-appearance: none; appearance: none; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+      `}</style>
+    </div>
+  );
+}
